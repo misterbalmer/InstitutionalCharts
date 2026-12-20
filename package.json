@@ -1,0 +1,32 @@
+{
+  "name": "institutionalcharts",
+  "version": "0.5.11",
+  "private": true,
+  "description": "Open-source desktop charting for crypto markets (Binance, Bybit, OKX, Hyperliquid), built on Vela.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "dev:web": "vite",
+    "build:web": "tsc --noEmit -p tsconfig.json && vite build",
+    "licenses": "cargo about generate --workspace about.hbs -o licenses/rust-crates.txt",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "tauri": "tauri",
+    "build:mcpb": "node scripts/build-mcpb.mjs",
+    "build:release": "node scripts/release-build.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0"
+  },
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "2.1.2",
+    "@tauri-apps/cli": "2.13.0",
+    "cryptocurrency-icons": "0.18.1",
+    "jsdom": "^29.1.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.1.5",
+    "vitest": "^4.1.10"
+  }
+}

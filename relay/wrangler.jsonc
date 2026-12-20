@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "institutionalcharts-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": {
+    "bindings": [{ "name": "CHART", "class_name": "ChartRelay" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChartRelay"] }],
+  "observability": { "enabled": false }
+}

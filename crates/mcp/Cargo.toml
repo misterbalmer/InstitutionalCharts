@@ -1,0 +1,19 @@
+[package]
+name = "institutionalcharts-mcp"
+description = "InstitutionalCharts' MCP server: the chart tools AI assistants use, relayed to the running app."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "institutionalcharts-mcp"
+path = "src/bin/institutionalcharts-mcp.rs"
+
+[dependencies]
+rmcp = { version = "3.13", default-features = false, features = ["server", "macros", "transport-io", "schemars"] }
+schemars = "1"
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["io-util", "io-std"] }
+dirs = "7"

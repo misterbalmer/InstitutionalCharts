@@ -1,0 +1,79 @@
+Trend Line	Draw a trend line from the Dec 5 low to the Dec 11 low.
+Horizontal Line	Draw a horizontal line at 50,000.
+Ray	Draw a ray starting at the Dec 5 low and passing through the Dec 11 low.
+Extended Line	Draw an extended line through the Nov 27 high and the Dec 10 high.
+Vertical Line	Draw a vertical line on Dec 3 at 00:00 UTC.
+Horizontal Ray	Draw a horizontal ray at 61,500 starting from Nov 27.
+Cross Line	Draw a cross line at the Dec 5 low.
+Info Line	Draw an info line from the Dec 5 low to the Dec 10 high.
+Trend Angle	Draw a trend angle from the Dec 5 low to the Dec 10 high.
+Parallel Channel	Draw a parallel channel along the Dec 5 and Dec 11 lows, with its other side through the Dec 10 high.
+Disjoint Channel	Draw a disjoint channel over the Nov 20 to Dec 3 range.
+Flat Top/Bottom	Draw a flat top/bottom channel with the flat top at 61,500 from Nov 20 to Dec 3.
+Linear Regression	Draw a linear regression channel from Nov 20 to Dec 10.
+Pitchfork	Draw a pitchfork from the Nov 27 high, the Dec 5 low and the Dec 10 high.
+Schiff Pitchfork	Draw a Schiff pitchfork from the Nov 27 high, the Dec 5 low and the Dec 10 high.
+Modified Schiff Pitchfork	Draw a modified Schiff pitchfork from the Nov 27 high, the Dec 5 low and the Dec 10 high.
+Inside Pitchfork	Draw an inside pitchfork from the Nov 27 high, the Dec 5 low and the Dec 10 high.
+Fib Retracement	Draw a Fib retracement from last week's high to last week's low.
+Fib Extension	Draw a Fib extension from the Dec 5 low to the Dec 10 high.
+Trend-Based Fib Extension	Draw a trend-based Fib extension using the Dec 5 low, the Dec 10 high and the Dec 11 low.
+Fib Fan	Draw a Fib fan from the Nov 27 high to the Dec 5 low.
+Fib Time Zones	Draw Fib time zones starting at the Dec 5 low, with the first zone ending at the Dec 10 high.
+Fib Channel	Draw a Fib channel along the Dec 5 and Dec 11 lows, with its width out to the Dec 10 high.
+Fib Speed Resistance Fan	Draw a Fib speed resistance fan from the Dec 5 low to the Dec 10 high.
+Trend-Based Fib Time	Draw a trend-based Fib time using the Nov 27 high, the Dec 5 low and the Dec 10 high.
+Fib Circles	Draw Fib circles centred on the Dec 5 low, reaching out to the Dec 10 high.
+Fib Speed Resistance Arcs	Draw Fib speed resistance arcs from the Dec 5 low to the Dec 10 high.
+Fib Wedge	Draw a Fib wedge from the Dec 5 low out to the Nov 27 high and the Dec 10 high.
+Fib Spiral	Draw a Fib spiral from the Dec 5 low to the Dec 10 high.
+Fair Value Gap	Draw a fair value gap for the Dec 3 sell-off between 53,637.54 and 58,800.
+Order Block	Draw an order block on the last up candle before the Dec 3 sell-off.
+Liquidity	Mark the liquidity resting below the Dec 5 low.
+Gann Fan	Draw a Gann fan from the Dec 5 low to the Dec 10 high.
+Gann Box	Draw a Gann box from the Dec 5 low to the Dec 10 high.
+Gann Square	Draw a Gann square from the Dec 5 low to the Dec 10 high.
+Dedekind Tessellation	Draw a Dedekind tessellation from the Dec 5 low to the Dec 10 high.
+Sonic	Draw a Sonic from the Dec 5 low to the Dec 10 high.
+Supersonic	Draw a Supersonic from the Dec 5 low to the Dec 10 high.
+Golden Sonic	Draw a Golden Sonic from the Dec 5 low to the Dec 10 high.
+Golden Supersonic	Draw a Golden Supersonic from the Dec 5 low to the Dec 10 high.
+XABCD Pattern	Draw an XABCD pattern using the Nov 21 low, the Nov 27 high, the Dec 5 low, the Dec 10 high and the Dec 11 low.
+ABCD Pattern	Draw an ABCD pattern from the Nov 27 high, the Dec 5 low, the Dec 10 high and the Dec 11 low.
+Head & Shoulders	Draw a head and shoulders on the swings between Nov 19 and Dec 3.
+Elliott Impulse Wave (1-5)	Draw an Elliott impulse wave (1-5) on the decline from Nov 27 to Dec 5.
+Elliott Correction Wave (ABC)	Draw an Elliott correction wave (ABC) from the Dec 5 low to the Dec 11 low.
+Gartley	Draw a Gartley pattern on the swings from Nov 21 to Dec 11.
+Bat	Draw a Bat pattern on the swings from Nov 21 to Dec 11.
+Butterfly	Draw a Butterfly pattern on the swings from Nov 21 to Dec 11.
+Crab	Draw a Crab pattern on the swings from Nov 21 to Dec 11.
+Shark	Draw a Shark pattern on the swings from Nov 21 to Dec 11.
+Cypher	Draw a Cypher pattern on the swings from Nov 21 to Dec 11.
+Long/Short Position	Draw a short position with entry 54,000, stop 56,000 and target 44,000.
+Date & Price Range	Measure the date and price range from the Dec 5 low to the Dec 10 high.
+Magnifier	Put a magnifier on the Dec 3 sell-off candles.
+Anchored VWAP	Add an anchored VWAP from the Dec 5 low.
+Fixed Range Volume Profile	Add a fixed range volume profile from Dec 3 to Dec 10.
+Brush	Use the brush to sketch a rough line under the lows from Dec 5 to Dec 11.
+Highlighter	Highlight the Dec 3 to Dec 5 sell-off with the highlighter.
+Arrow	Draw an arrow from the Dec 10 high pointing down to the Dec 11 low.
+Arrow Mark Up	Put an arrow mark up under the Dec 5 low.
+Arrow Mark Down	Put an arrow mark down above the Dec 10 high.
+Rectangle	Draw a rectangle from Dec 7 to Dec 11 between 45,600 and 51,100.
+Ellipse	Draw an ellipse around the Dec 5 low.
+Triangle	Draw a triangle through the Nov 27 high, the Dec 5 low and the Dec 10 high.
+Polyline	Draw a polyline through the Nov 27 high, the Dec 5 low, the Dec 10 high and the Dec 11 low.
+Circle	Draw a circle around the Dec 5 low.
+Rotated Rectangle	Draw a rotated rectangle along the Dec 5 to Dec 10 rally.
+Path	Draw a path from the Nov 27 high to the Dec 5 low to the Dec 10 high.
+Arc	Draw an arc from the Dec 5 low to the Dec 11 low, bulging up to the Dec 10 high.
+Curve	Draw a curve from the Nov 27 high to the Dec 5 low.
+Text	Write the text "Range low" at 45,649.23 on Dec 11.
+Callout	Add a callout pointing at the Dec 5 low that says "Capitulation low".
+Note	Add a note at the Dec 10 high that says "Rejected at 51.1k".
+Price Note	Add a price note at 61,500 that says "Weekly high".
+Comment	Add a comment on the Dec 3 candle that says "Breakdown".
+Price Label	Add a price label at the Dec 5 low.
+Signpost	Put a signpost on Dec 3 that says "Sell-off".
+Flag	Put a flag on the Dec 5 low.
+Icon	Put a star icon at the Dec 10 high.

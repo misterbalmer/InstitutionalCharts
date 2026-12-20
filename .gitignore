@@ -1,0 +1,9 @@
+/node_modules
+/vela/node_modules
+/dist
+/target
+/.scratchpad
+*.log
+/relay/node_modules
+/relay/.wrangler
+/src-tauri/resources/institutionalcharts.mcpb

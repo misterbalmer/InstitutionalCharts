@@ -1,0 +1,31 @@
+{
+  "manifest_version": "0.3",
+  "name": "institutionalcharts",
+  "display_name": "InstitutionalCharts",
+  "version": "@VERSION@",
+  "description": "Lets Claude read the chart open in InstitutionalCharts and draw native, editable drawings on it.",
+  "long_description": "Ask Claude about the chart open in InstitutionalCharts and have it draw: levels, zones, trend lines, long and short positions and any of the chart's native tools, as ordinary editable drawings. InstitutionalCharts must be open with “Allow AI assistants” switched on. No trading, no accounts.",
+  "author": { "name": "InstitutionalCharts contributors" },
+  "icon": "icon.png",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/institutionalcharts-mcp",
+    "mcp_config": {
+      "command": "${__dirname}/server/institutionalcharts-mcp",
+      "args": [],
+      "env": {}
+    }
+  },
+  "tools": [
+    { "name": "chart_get_context", "description": "The chart open now: instrument, timeframe, price rule and visible range." },
+    { "name": "chart_get_candles", "description": "Real exchange candles for any instrument and timeframe." },
+    { "name": "chart_find_candidates", "description": "Support, resistance and points of interest from closed candles, by explicit rules." },
+    { "name": "chart_list_drawings", "description": "Every drawing on the open chart." },
+    { "name": "chart_drawing_tools", "description": "The chart's native drawing tools and their exact inputs." },
+    { "name": "chart_open", "description": "Open another instrument or timeframe on the chart, when asked." },
+    { "name": "drawings_create", "description": "Draw 1 to 30 native, editable drawings on the open chart." },
+    { "name": "drawings_remove", "description": "Remove drawings the assistant made." }
+  ],
+  "compatibility": { "platforms": ["darwin", "linux", "win32"] },
+  "license": "Apache-2.0"
+}

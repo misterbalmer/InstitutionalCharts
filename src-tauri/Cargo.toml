@@ -1,0 +1,63 @@
+[package]
+name = "institutionalcharts"
+description = "InstitutionalCharts — open-source desktop charting for crypto markets (Binance, Bybit, OKX, Hyperliquid)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "institutionalcharts_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+institutionalcharts-market = { path = "../crates/market" }
+institutionalcharts-store = { path = "../crates/store" }
+institutionalcharts-alerts = { path = "../crates/alerts" }
+tauri = { version = "2.13", features = ["tray-icon"] }
+tauri-plugin-notification = "2.8"
+tauri-plugin-single-instance = "2.5"
+tauri-plugin-opener = "2.7"
+tokio.workspace = true
+tokio-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "std", "ansi"] }
+institutionalcharts-mcp = { path = "../crates/mcp" }
+tokio-tungstenite.workspace = true
+futures-util.workspace = true
+getrandom = "0.3"
+rmcp = { version = "3.13", default-features = false, features = ["server", "macros", "transport-io", "schemars", "transport-streamable-http-server"] }
+# `--mcp-http` (chat apps that reach MCP servers over HTTPS): rmcp's own Streamable HTTP
+# service, served by hyper (both already in the tree through Tauri and rmcp).
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["server", "tokio", "service"] }
+http-body-util = "0.1"
+bytes = "1"
+schemars = "1"
+dirs = "7"
+# join_all for chart_find_candidates (already in the tree through rmcp).
+futures = { version = "0.3", default-features = false, features = ["std", "async-await"] }
+jiff = { version = "1", default-features = false, features = ["std"] }
+# ChatGPT's `~/.codex/config.toml`: its MCP entry edited in place, comments and layout kept.
+toml_edit = "0.25"
+
+# Already linked through Tauri's webview on Linux; used only by the debug self-test's
+# full-window snapshot (WebKitGTK renders the page, canvases included, without any
+# screen-capture permission).
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "=3.1.0"
+cairo-rs = { version = "0.22", features = ["png"] }
+gio = "0.22"
+
+[target.'cfg(unix)'.dependencies]
+# The AI socket's same-user check (geteuid).
+libc = "0.2"
+
+[dev-dependencies]
+toml = "1"

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "InstitutionalCharts",
+  "version": "0.5.11",
+  "identifier": "io.github.institutionalcharts",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5199",
+    "beforeDevCommand": "npm run dev:web",
+    "beforeBuildCommand": "npm run build:web && npm run build:mcpb"
+  },
+  "app": {
+    "windows": [],
+    "withGlobalTauri": false,
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob:",
+        "font-src": "'self' data:",
+        "connect-src": "ipc: http://ipc.localhost",
+        "worker-src": "'self' blob:",
+        "object-src": "'none'",
+        "base-uri": "'none'",
+        "frame-src": "'none'"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Finance",
+    "shortDescription": "Open-source desktop charts for crypto markets",
+    "longDescription": "InstitutionalCharts is the free, open-source charting application within the Institutional Konsole ecosystem. It charts spot, perpetual and futures markets of Binance, Bybit, OKX and Hyperliquid from their official public market-data APIs, with drawings, indicators, watchlists and local price alerts. No account, no keys, no telemetry.",
+    "copyright": "Copyright 2026 InstitutionalCharts contributors. Charting by Vela (LuxAlgo), Apache-2.0.",
+    "licenseFile": "../LICENSE",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "publisher": "InstitutionalCharts contributors",
+    "resources": {
+      "resources/institutionalcharts.mcpb": "institutionalcharts.mcpb",
+      "../LICENSE": "licenses/LICENSE",
+      "../NOTICE": "licenses/NOTICE",
+      "../licenses/rust-crates.txt": "licenses/THIRD-PARTY-RUST-CRATES.txt",
+      "../dist/licenses/web-dependencies.md": "licenses/THIRD-PARTY-WEB.md"
+    },
+    "linux": {
+      "deb": {
+        "conflicts": [
+          "candle-desk"
+        ],
+        "replaces": [
+          "candle-desk"
+        ],
+        "files": {
+          "/usr/share/doc/institutional-charts/LICENSE": "../LICENSE",
+          "/usr/share/doc/institutional-charts/NOTICE": "../NOTICE",
+          "/usr/share/doc/institutional-charts/THIRD-PARTY-RUST-CRATES.txt": "../licenses/rust-crates.txt",
+          "/usr/share/doc/institutional-charts/THIRD-PARTY-WEB.md": "../dist/licenses/web-dependencies.md"
+        }
+      },
+      "rpm": {
+        "obsoletes": [
+          "candle-desk"
+        ],
+        "files": {
+          "/usr/share/doc/institutional-charts/LICENSE": "../LICENSE",
+          "/usr/share/doc/institutional-charts/NOTICE": "../NOTICE",
+          "/usr/share/doc/institutional-charts/THIRD-PARTY-RUST-CRATES.txt": "../licenses/rust-crates.txt",
+          "/usr/share/doc/institutional-charts/THIRD-PARTY-WEB.md": "../dist/licenses/web-dependencies.md"
+        }
+      }
+    }
+  }
+}

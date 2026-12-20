@@ -1,0 +1,24 @@
+Third-party Rust crates in InstitutionalCharts
+=====================================
+
+InstitutionalCharts is licensed under Apache-2.0 (see LICENSE and NOTICE). It is built with the
+Rust crates below. Each licence text is reproduced as the crates ship it, with the
+crates that use it.
+Generated with cargo-about.
+
+{{#each overview}}
+* {{{name}}} ({{id}}): {{count}} crate(s)
+{{/each}}
+
+{{#each licenses}}
+--------------------------------------------------------------------------------
+{{{name}}} ({{id}})
+
+Used by:
+{{#each used_by}}
+  {{crate.name}} {{crate.version}}{{#if crate.repository}} <{{crate.repository}}>{{/if}}
+{{/each}}
+
+{{{text}}}
+
+{{/each}}
