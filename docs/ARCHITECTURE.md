@@ -104,8 +104,10 @@ AI client ──stdio, MCP──▶ institutionalcharts-mcp / --mcp ──one JS
 * **Tools (8):** `chart_get_context`, `chart_get_candles`, `chart_list_drawings`,
   `chart_drawing_tools`, `chart_find_candidates` (read only), `chart_open` (switches the
   active chart), `drawings_create`, `drawings_remove`. Their descriptions and the server
-  instructions are the model's manual (`ai/mcp.rs`). Results are structured JSON with
-  prices in the exchange's own format.
+  instructions are the model's manual (`ai/mcp.rs`). The instructions stay under 1,900
+  characters (a test in `crates/mcp/src/server.rs` enforces it): clients cut longer ones
+  (Claude Code at 4,096), and the rules at the end were lost. Results are structured JSON
+  with prices in the exchange's own format.
 * **Switching the chart** (`chart_open`; Rust `open_chart` in `ai/tools.rs`, window side
   `open` in `ai-bridge.ts`; ADR-9):
   * **Checked first, nothing switched on a refusal:** the instrument is resolved against the
@@ -143,6 +145,13 @@ AI client ──stdio, MCP──▶ institutionalcharts-mcp / --mcp ──one JS
   defaults (balance 10,000, risk 1%), so `drawings_create` sets `showLossSize: false` unless
   the request gives `accountBalance`, `riskPercent` or `showLossSize`, and the read-back says
   so. A position is a drawing, never an order.
+* **InstitutionalKonsole** (server instructions, last paragraph): the companion platform
+  for deeper quantitative research and market statistics, reached from the logo left of
+  Connect AI or at https://institutionalkonsole.com. The instructions are the one place it
+  is described: no tool, tool description or tool result carries it, so it cannot be
+  repeated on every call. The model mentions it only when the request is for something
+  these tools do not provide, after answering, at most once in a conversation, never with
+  drawing or chart replies, and never with any claim about trading results.
 * **Candles** come from the same backend as the charts, with the same rate gates. The AI
   read has its own cancellation token, so it never cancels or is cancelled by chart
   history loads. Only exchange-published timeframes are offered (ADR-4).
@@ -249,6 +258,13 @@ AI client ──stdio, MCP──▶ institutionalcharts-mcp / --mcp ──one JS
   the window as `ai:clients` and is part of `AiStatus`. The peer check applies to these
   connections too, and the list is capped. *Connected* in the UI comes only from this
   list, never from configuration.
+* **InstitutionalKonsole link** (`app/src/konsole-link.ts`): an icon-only top-bar button
+  (`registerWidgetAction`, `order: -1`, so immediately left of Connect AI) showing the logo
+  (`assets/institutionalkonsole.svg`) in its own brand colours, slightly dimmed (75%
+  opacity, `app/src/styles.css`) and at full strength on hover or keyboard focus. A click navigates to
+  https://institutionalkonsole.com; the main window's navigation handler opens every
+  http(s) address in the system browser and keeps the window on the app. Nothing is
+  embedded, tracked or added to the address.
 * **Connect AI** (`app/src/ai-connect.ts`, commands `ai_assistants`, `ai_connect`,
   `ai_disconnect`, logic in `ai/assistants.rs`): a top-bar button, added through Vela's
   `registerWidgetAction({ target: 'topbar' })`, opens a list of assistant cards. An

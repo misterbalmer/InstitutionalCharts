@@ -1,0 +1,17 @@
+<svg viewBox="-4 -4 150 172" role="img" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision">
+  <title>IC Konsole K icon</title>
+  <desc>Stylized K — 3 gold stem lines, 3 salmon upper arm, 3 burgundy lower arm, wider arm spacing</desc>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="6">
+    <line x1="0" y1="0" x2="0" y2="164" stroke="#C9A84C" />
+    <line x1="10" y1="0" x2="10" y2="164" stroke="#C9A84C" />
+    <line x1="20" y1="0" x2="20" y2="164" stroke="#C9A84C" />
+
+    <line x1="30" y1="74" x2="110" y2="0" stroke="#F08030" />
+    <line x1="46" y1="74" x2="126" y2="0" stroke="#F08030" />
+    <line x1="62" y1="74" x2="142" y2="0" stroke="#F08030" />
+
+    <line x1="30" y1="90" x2="110" y2="164" stroke="#8B1A1A" />
+    <line x1="46" y1="90" x2="126" y2="164" stroke="#8B1A1A" />
+    <line x1="62" y1="90" x2="142" y2="164" stroke="#8B1A1A" />
+  </g>
+</svg>

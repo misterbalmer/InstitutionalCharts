@@ -1,6 +1,6 @@
 {
   "name": "institutionalcharts-relay",
-  "version": "0.5.11",
+  "version": "0.5.12",
   "private": true,
   "description": "The address chat apps (ChatGPT, Gemini, Grok) use to reach a user's InstitutionalCharts: a Cloudflare Worker that relays their MCP requests to the app's own outgoing connection.",
   "license": "Apache-2.0",

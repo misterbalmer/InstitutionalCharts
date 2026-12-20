@@ -23,6 +23,8 @@ import { startAiBridge } from './ai-bridge';
 import { AI_ACTIVITY_EVENT } from './ai-panel';
 // The Connect AI topbar button: registered before the workspace is built.
 import './ai-connect';
+// The InstitutionalKonsole link, just left of Connect AI.
+import './konsole-link';
 import './styles.css';
 
 /** The workspace document's name in the store (`workspace.<name>`). */

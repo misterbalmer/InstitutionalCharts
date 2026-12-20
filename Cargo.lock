@@ -1774,7 +1774,7 @@ dependencies = [
 
 [[package]]
 name = "institutionalcharts"
-version = "0.5.11"
+version = "0.5.12"
 dependencies = [
  "bytes",
  "cairo-rs",
@@ -1813,7 +1813,7 @@ dependencies = [
 
 [[package]]
 name = "institutionalcharts-alerts"
-version = "0.5.11"
+version = "0.5.12"
 dependencies = [
  "serde",
  "serde_json",
@@ -1821,7 +1821,7 @@ dependencies = [
 
 [[package]]
 name = "institutionalcharts-market"
-version = "0.5.11"
+version = "0.5.12"
 dependencies = [
  "base64 0.21.7",
  "flate2",
@@ -1839,7 +1839,7 @@ dependencies = [
 
 [[package]]
 name = "institutionalcharts-mcp"
-version = "0.5.11"
+version = "0.5.12"
 dependencies = [
  "dirs",
  "rmcp",
@@ -1851,7 +1851,7 @@ dependencies = [
 
 [[package]]
 name = "institutionalcharts-store"
-version = "0.5.11"
+version = "0.5.12"
 dependencies = [
  "institutionalcharts-alerts",
  "rusqlite",

@@ -542,3 +542,14 @@ kbd { display: inline-block; min-width: 14px; padding: 0 4px; margin-right: 4px;
 .cd-substeps li {
     margin: 2px 0;
 }
+
+/* The InstitutionalKonsole logo (konsole-link.ts) keeps its brand colours, slightly dimmed
+   beside the grey tools, at full strength on hover and keyboard focus. */
+.vela-widget-tool[data-action-id='institutionalcharts.institutionalkonsole'] svg {
+    opacity: 0.75;
+    transition: opacity 0.12s;
+}
+.vela-widget-tool[data-action-id='institutionalcharts.institutionalkonsole']:hover svg,
+.vela-widget-tool[data-action-id='institutionalcharts.institutionalkonsole']:focus-visible svg {
+    opacity: 1;
+}
