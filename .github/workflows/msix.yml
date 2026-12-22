@@ -1,0 +1,123 @@
+name: Microsoft Store MSIX
+# Converts a released MSI into an MSIX for the Microsoft Store with Microsoft's MSIX Packaging
+# Tool (command line: https://learn.microsoft.com/windows/msix/packaging-tool/package-conversion-command-line).
+# The Store package is left unsigned: the Store signs MSIX packages itself after certification.
+# A copy signed with a throwaway test certificate is installed and launched to prove it works.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag whose MSI to convert
+        default: v0.5.12
+permissions:
+  contents: read
+jobs:
+  msix:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      # Product identity assigned by Partner Center.
+      IDENTITY_NAME: InstitutionalCharts.InstitutionalCharts
+      PUBLISHER: CN=DD4752F5-D48E-4287-BAA7-06114AD58F81
+      PUBLISHER_DISPLAY: Institutional Charts
+    steps:
+      - name: Download the release MSI
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force C:\msix | Out-Null
+          gh release download $env:TAG -R ${{ github.repository }} -p '*_x64_en-US.msi' -D C:\msix
+          $msi = Get-ChildItem C:\msix\*.msi | Select-Object -First 1
+          $v = ($env:TAG -replace '^v', '') + '.0'
+          "MSI=$($msi.FullName)" >> $env:GITHUB_ENV
+          "VERSION=$v" >> $env:GITHUB_ENV
+          "Converting $($msi.Name) as version $v"
+
+      - name: Install MSIX Packaging Tool and its driver
+        shell: pwsh
+        run: |
+          $base = 'https://download.microsoft.com/download/e/2/e/e2e923b2-7a3a-4730-969d-ab37001fbb5e'
+          Invoke-WebRequest "$base/MSIXPackagingtoolv1.2024.405.0.msixbundle" -OutFile C:\msix\tool.msixbundle
+          Invoke-WebRequest "$base/MSIXPackagingtoolv1.2024.405.0.License.xml" -OutFile C:\msix\tool.License.xml
+          Add-AppxProvisionedPackage -Online -PackagePath C:\msix\tool.msixbundle -LicensePath C:\msix\tool.License.xml | Out-Null
+          Add-AppxPackage -Path C:\msix\tool.msixbundle
+          Get-AppxPackage *MSIXPackagingTool* | Select-Object Name, Version
+          $cap = Get-WindowsCapability -Online | Where-Object Name -like 'Msix.PackagingTool.Driver*'
+          if ($cap -and $cap.State -ne 'Installed') { Add-WindowsCapability -Online -Name $cap.Name | Out-Null }
+          if (-not $cap -or (Get-WindowsCapability -Online -Name $cap.Name).State -ne 'Installed') {
+            # Microsoft's offline driver package for Windows 11 21H2 and later.
+            Invoke-WebRequest 'https://download.microsoft.com/download/6/c/7/6c7d654b-580b-40d4-8502-f8d435ca125a/Msix-PackagingTool-Driver-Package%7E31bf3856ad364e35%7Eamd64%7E%7E.cab' -OutFile C:\msix\driver.cab
+            Dism /Online /Add-Package /PackagePath:C:\msix\driver.cab /NoRestart
+          }
+          Get-WindowsCapability -Online | Where-Object Name -like 'Msix*'
+
+      - name: Convert the MSI to MSIX
+        shell: pwsh
+        run: |
+          $out = "C:\msix\out"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $pkg = "$out\InstitutionalCharts_$($env:VERSION)_x64.msix"
+          @"
+          <MsixPackagingToolTemplate xmlns="http://schemas.microsoft.com/appx/msixpackagingtool/template/2018">
+            <Settings AllowTelemetry="false" ApplyAllPrepareComputerFixes="true" GenerateCommandLineFile="true"
+                      AllowPromptForPassword="false" EnforceMicrosoftStoreVersioningRequirements="true" />
+            <SaveLocation PackagePath="$pkg" TemplatePath="$out\template.xml" />
+            <Installer Path="$($env:MSI)" />
+            <PackageInformation PackageName="$($env:IDENTITY_NAME)" PackageDisplayName="InstitutionalCharts"
+                                PublisherName="$($env:PUBLISHER)" PublisherDisplayName="$($env:PUBLISHER_DISPLAY)"
+                                Version="$($env:VERSION)" />
+          </MsixPackagingToolTemplate>
+          "@ | Set-Content C:\msix\template.xml -Encoding utf8
+          MsixPackagingTool.exe create-package --template C:\msix\template.xml -v
+          if (-not (Test-Path $pkg)) { throw 'The MSIX Packaging Tool did not create the package.' }
+          "PKG=$pkg" >> $env:GITHUB_ENV
+
+      - name: Show the package manifest
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $z = [System.IO.Compression.ZipFile]::OpenRead($env:PKG)
+          $e = $z.Entries | Where-Object FullName -eq 'AppxManifest.xml'
+          (New-Object System.IO.StreamReader($e.Open())).ReadToEnd()
+          $z.Dispose()
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: msix-for-store-unsigned
+          path: C:\msix\out\
+
+      - name: Test install (throwaway test certificate), launch and screenshot
+        shell: pwsh
+        run: |
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $env:PUBLISHER `
+            -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.19={text}')
+          Export-Certificate -Cert $cert -FilePath C:\msix\test.cer | Out-Null
+          Import-Certificate -FilePath C:\msix\test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          $test = 'C:\msix\test-signed.msix'
+          Copy-Item $env:PKG $test
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1
+          & $signtool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $test
+          if ($LASTEXITCODE) { throw 'Test signing failed.' }
+          Add-AppxPackage -Path $test
+          $p = Get-AppxPackage $env:IDENTITY_NAME
+          if (-not $p) { throw 'The MSIX did not install.' }
+          $p | Select-Object Name, Version, PackageFamilyName, InstallLocation
+          $appId = (Get-AppxPackageManifest $p).Package.Applications.Application.Id
+          Start-Process "shell:AppsFolder\$($p.PackageFamilyName)!$appId"
+          Start-Sleep 45
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          New-Item -ItemType Directory -Force C:\msix\shots | Out-Null
+          $bmp.Save('C:\msix\shots\InstitutionalCharts-msix.png')
+          $running = Get-Process | Where-Object { $_.Path -like "$($p.InstallLocation)*" }
+          if (-not $running) { throw 'The app from the MSIX is not running.' }
+          $running | Select-Object Name, Id, Path
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: msix-test-screenshot
+          path: C:\msix\shots\
+          if-no-files-found: ignore
