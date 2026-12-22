@@ -98,6 +98,10 @@ jobs:
           $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1
           & $signtool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $test
           if ($LASTEXITCODE) { throw 'Test signing failed.' }
+          # The package depends on Windows App Runtime 1.4 (the tool adds package integrity); the
+          # Store installs it with the app. Here, Microsoft's official runtime installer does.
+          Invoke-WebRequest 'https://aka.ms/windowsappsdk/1.4/latest/windowsappruntimeinstall-x64.exe' -OutFile C:\msix\war.exe
+          Start-Process C:\msix\war.exe -ArgumentList '--quiet' -Wait
           Add-AppxPackage -Path $test
           $p = Get-AppxPackage $env:IDENTITY_NAME
           if (-not $p) { throw 'The MSIX did not install.' }
