@@ -91,7 +91,8 @@ jobs:
           path: screenshots/
           if-no-files-found: ignore
 
-  # On a published release, attach the three screenshots and show them in the release notes.
+  # On a published release, attach the installed-app screenshots (proof each installer runs)
+  # and show docs/screenshot.png at the top of the release notes.
   release-screenshots:
     if: github.event_name == 'release'
     needs: build
@@ -109,14 +110,12 @@ jobs:
           path: screenshots
           merge-multiple: true
       - run: gh release upload "$TAG" screenshots/*.png --clobber
-      - name: Show them in the release notes
+      - name: Put the app screenshot in the release notes
         run: |
           gh release view "$TAG" --json body -q .body > notes.md
-          if ! grep -q '^## Screenshots' notes.md; then
-            base="https://github.com/$GH_REPO/releases/download/$TAG"
-            printf '\n## Screenshots\n\nTaken automatically after installing this release on a fresh machine.\n\n' >> notes.md
-            for os in windows macos linux; do
-              printf '![%s](%s/InstitutionalCharts-%s.png)\n\n' "$os" "$base" "$os" >> notes.md
-            done
-            gh release edit "$TAG" --notes-file notes.md
+          if ! grep -q 'docs/screenshot.png' notes.md; then
+            img="![InstitutionalCharts](https://raw.githubusercontent.com/$GH_REPO/main/docs/screenshot.png)"
+            # After the first paragraph, before the downloads.
+            awk -v img="$img" 'NR==1{print; print ""; print img; next} {print}' notes.md > new.md
+            gh release edit "$TAG" --notes-file new.md
           fi
