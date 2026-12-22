@@ -3,6 +3,8 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  release:
+    types: [published]
 permissions:
   contents: read
 jobs:
@@ -10,7 +12,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-24.04
+            bundles: --bundles deb,rpm
+          - os: windows-latest
+            bundles: ''
+          - os: macos-latest
+            bundles: --bundles app,dmg
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -18,6 +26,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            vela/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
@@ -25,16 +36,98 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev build-essential pkg-config
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev build-essential pkg-config libssl-dev
       - run: npm ci
+      - run: npm ci --prefix vela
       - run: npm run typecheck
       - run: npm test
       - run: npm run build:web
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - name: Installers (unsigned)
-        run: npm run build:release
+        run: npm run build:release -- ${{ matrix.bundles }}
       - uses: actions/upload-artifact@v4
         with:
           name: institutionalcharts-${{ matrix.os }}
           path: target/release/bundle/
+
+      # Install the installer just built, start the app as a user would, screenshot it, and
+      # fail if it does not stay running.
+      - name: Install, launch and screenshot (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./target/release/bundle/deb/*.deb xvfb imagemagick dbus-x11
+          Xvfb :99 -screen 0 1600x1000x24 &
+          export DISPLAY=:99
+          sleep 3
+          dbus-run-session -- institutionalcharts &
+          sleep 45
+          mkdir -p screenshots
+          import -window root screenshots/InstitutionalCharts-linux.png
+          pgrep -x institutionalcharts
+      - name: Install, launch and screenshot (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\InstitutionalCharts" -Filter *.exe -Recurse |
+            Where-Object { $_.Name -notmatch 'uninstall' } | Select-Object -First 1
+          if (-not $exe) { throw 'The installer did not install the app.' }
+          $app = Start-Process $exe.FullName -PassThru
+          Start-Sleep 45
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          New-Item -ItemType Directory -Force screenshots | Out-Null
+          $bmp.Save("$PWD\screenshots\InstitutionalCharts-windows.png")
+          if ($app.HasExited) { throw "The app exited with code $($app.ExitCode)." }
+      - name: Install, launch and screenshot (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          dmg=$(ls target/release/bundle/dmg/*.dmg | head -1)
+          hdiutil attach "$dmg" -mountpoint /Volumes/ic -nobrowse
+          cp -R /Volumes/ic/InstitutionalCharts.app /Applications/
+          hdiutil detach /Volumes/ic
+          open /Applications/InstitutionalCharts.app
+          sleep 45
+          mkdir -p screenshots
+          screencapture -x screenshots/InstitutionalCharts-macos.png
+          pgrep -f /Applications/InstitutionalCharts.app/Contents/MacOS/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ runner.os }}
+          path: screenshots/
+          if-no-files-found: ignore
+
+  # On a published release, attach the three screenshots and show them in the release notes.
+  release-screenshots:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: screenshots-*
+          path: screenshots
+          merge-multiple: true
+      - run: gh release upload "$TAG" screenshots/*.png --clobber
+      - name: Show them in the release notes
+        run: |
+          gh release view "$TAG" --json body -q .body > notes.md
+          if ! grep -q '^## Screenshots' notes.md; then
+            base="https://github.com/$GH_REPO/releases/download/$TAG"
+            printf '\n## Screenshots\n\nTaken automatically after installing this release on a fresh machine.\n\n' >> notes.md
+            for os in windows macos linux; do
+              printf '![%s](%s/InstitutionalCharts-%s.png)\n\n' "$os" "$base" "$os" >> notes.md
+            done
+            gh release edit "$TAG" --notes-file notes.md
+          fi
