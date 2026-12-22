@@ -3,6 +3,12 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      os:
+        description: Systems to build
+        type: choice
+        default: all
+        options: [all, windows, macos, linux]
   release:
     types: [published]
 permissions:
@@ -12,13 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-24.04
-            bundles: --bundles deb,rpm
-          - os: windows-latest
-            bundles: ''
-          - os: macos-latest
-            bundles: --bundles app,dmg
+        os: ${{ fromJSON(inputs.os == 'windows' && '["windows-latest"]' || inputs.os == 'macos' && '["macos-latest"]' || inputs.os == 'linux' && '["ubuntu-24.04"]' || '["ubuntu-24.04","windows-latest","macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +34,7 @@ jobs:
       - run: npm ci
       - run: npm ci --prefix vela
       - name: Installers (unsigned)
-        run: npm run build:release -- ${{ matrix.bundles }}
+        run: npm run build:release -- ${{ runner.os == 'Linux' && '--bundles deb,rpm' || runner.os == 'macOS' && '--bundles app,dmg' || '' }}
       - uses: actions/upload-artifact@v4
         with:
           name: institutionalcharts-${{ matrix.os }}
