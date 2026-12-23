@@ -1,0 +1,128 @@
+name: Windows Connect AI test
+# Reproduces a Windows user's setup: Claude Desktop installed the official way (Anthropic's
+# MSIX, as listed in Microsoft's winget catalog), then InstitutionalCharts from its Store MSIX,
+# then Connect AI clicked as a user would. Screenshots of each step are kept.
+on:
+  workflow_dispatch:
+    inputs:
+      msix_run:
+        description: Run id of the "Microsoft Store MSIX" workflow whose package to install
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  connect:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CLAUDE_MSIX: https://downloads.claude.ai/releases/win32/x64/19.39161.7/Claude-8886f361d995f1da5d3c7526d77094a0002371a4.msix
+      CLAUDE_SHA256: E326EE83884570E70643DA1A87E19F128F3530CA4117310FAACA918605D2BF10
+    steps:
+      - name: Helpers
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force C:\t\shots | Out-Null
+          @'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+          Add-Type @"
+          using System; using System.Runtime.InteropServices;
+          public static class Mouse {
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(int f, int x, int y, int d, int e);
+            public static void Click(int x, int y) { SetCursorPos(x, y); mouse_event(2,0,0,0,0); mouse_event(4,0,0,0,0); }
+          }
+          "@
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("C:\t\shots\$name.png")
+          }
+          function ClickName($name) {
+            $root = [System.Windows.Automation.AutomationElement]::RootElement
+            $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
+            for ($i = 0; $i -lt 20; $i++) {
+              $e = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+              if ($e) {
+                $r = $e.Current.BoundingRectangle
+                [Mouse]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
+                return $true
+              }
+              Start-Sleep 1
+            }
+            throw "No '$name' on screen."
+          }
+          '@ | Set-Content C:\t\helpers.ps1
+
+      - name: Install Claude Desktop (official MSIX) and open it once
+        shell: powershell
+        run: |
+          . C:\t\helpers.ps1
+          Invoke-WebRequest $env:CLAUDE_MSIX -OutFile C:\t\Claude.msix
+          if ((Get-FileHash C:\t\Claude.msix -Algorithm SHA256).Hash -ne $env:CLAUDE_SHA256) { throw 'Claude MSIX hash mismatch' }
+          Add-AppxPackage -Path C:\t\Claude.msix
+          $c = Get-AppxPackage -Name Claude
+          $c | Format-List Name, Version, PackageFamilyName, InstallLocation
+          $id = (Get-AppxPackageManifest $c).Package.Applications.Application.Id
+          Start-Process "shell:AppsFolder\$($c.PackageFamilyName)!$id"
+          Start-Sleep 45
+          Shot '1-claude-desktop-opened'
+          Get-Process | Where-Object { $_.Path -like "$($c.InstallLocation)*" } | Select-Object Name, Id, Path | Format-Table -AutoSize
+
+      - name: Where Claude Desktop lives
+        shell: powershell
+        run: |
+          $pfn = (Get-AppxPackage -Name Claude).PackageFamilyName
+          foreach ($p in @(
+              "$env:LOCALAPPDATA\AnthropicClaude",
+              "$env:APPDATA\Claude",
+              "$env:APPDATA\Claude\claude_desktop_config.json",
+              "$env:LOCALAPPDATA\Packages\$pfn\LocalCache\Roaming\Claude",
+              "$env:LOCALAPPDATA\Packages\$pfn\LocalCache\Roaming\Claude\claude_desktop_config.json")) {
+            '{0,-6} {1}' -f (Test-Path $p), $p
+          }
+          'tasklist claude.exe:'; tasklist /FI "IMAGENAME eq claude.exe" /NH
+          'claude_desktop_config.json anywhere in the profile:'
+          Get-ChildItem $env:USERPROFILE -Recurse -Force -Filter claude_desktop_config.json -ErrorAction SilentlyContinue | ForEach-Object FullName
+          '.mcpb file association:'; cmd /c assoc .mcpb
+
+      - name: Install InstitutionalCharts from its Store MSIX (test-signed copy)
+        shell: powershell
+        run: |
+          gh run download ${{ inputs.msix_run }} -R ${{ github.repository }} -n msix-for-store-unsigned -D C:\t\ic
+          $pkg = Get-ChildItem C:\t\ic\*.msix | Select-Object -First 1
+          $publisher = 'CN=DD4752F5-D48E-4287-BAA7-06114AD58F81'
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $publisher -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.19={text}')
+          Export-Certificate -Cert $cert -FilePath C:\t\test.cer | Out-Null
+          Import-Certificate -FilePath C:\t\test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1
+          & $signtool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $pkg.FullName
+          if ($LASTEXITCODE) { throw 'test signing failed' }
+          Invoke-WebRequest 'https://aka.ms/windowsappsdk/1.4/latest/windowsappruntimeinstall-x64.exe' -OutFile C:\t\war.exe
+          Start-Process C:\t\war.exe -ArgumentList '--quiet' -Wait
+          Add-AppxPackage -Path $pkg.FullName
+          Get-AppxPackage InstitutionalCharts.InstitutionalCharts | Format-List Name, Version, PackageFamilyName
+
+      - name: Open InstitutionalCharts and click Connect AI, then Claude Desktop's Connect
+        shell: powershell
+        run: |
+          . C:\t\helpers.ps1
+          $p = Get-AppxPackage InstitutionalCharts.InstitutionalCharts
+          $id = (Get-AppxPackageManifest $p).Package.Applications.Application.Id
+          Start-Process "shell:AppsFolder\$($p.PackageFamilyName)!$id"
+          Start-Sleep 30
+          Shot '2-institutionalcharts-opened'
+          ClickName 'Connect AI' | Out-Null
+          Start-Sleep 5
+          Shot '3-connect-ai-dialog'
+          # The first card's Connect is Claude Desktop's.
+          ClickName 'Connect' | Out-Null
+          Start-Sleep 15
+          Shot '4-after-claude-desktop-connect'
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: connect-test-screenshots
+          path: C:\t\shots\
