@@ -64,13 +64,16 @@ jobs:
           Add-AppxPackage -Path C:\t\Claude.msix
           $c = Get-AppxPackage -Name Claude
           $c | Format-List Name, Version, PackageFamilyName, InstallLocation
-          $id = (Get-AppxPackageManifest $c).Package.Applications.Application.Id
+          $ids = @((Get-AppxPackageManifest $c).Package.Applications.Application | ForEach-Object Id)
+          'App ids: ' + ($ids -join ', ')
+          $id = $ids[0]
           Start-Process "shell:AppsFolder\$($c.PackageFamilyName)!$id"
           Start-Sleep 45
           Shot '1-claude-desktop-opened'
           Get-Process | Where-Object { $_.Path -like "$($c.InstallLocation)*" } | Select-Object Name, Id, Path | Format-Table -AutoSize
 
       - name: Where Claude Desktop lives
+        if: always()
         shell: powershell
         run: |
           $pfn = (Get-AppxPackage -Name Claude).PackageFamilyName
@@ -109,7 +112,7 @@ jobs:
         run: |
           . C:\t\helpers.ps1
           $p = Get-AppxPackage InstitutionalCharts.InstitutionalCharts
-          $id = (Get-AppxPackageManifest $p).Package.Applications.Application.Id
+          $id = @((Get-AppxPackageManifest $p).Package.Applications.Application | ForEach-Object Id)[0]
           Start-Process "shell:AppsFolder\$($p.PackageFamilyName)!$id"
           Start-Sleep 30
           Shot '2-institutionalcharts-opened'
