@@ -116,8 +116,8 @@ export function configured(a: Assistant, s: AiAssistants | null, status: AiStatu
 }
 
 /** Web chat apps need nothing installed. Claude Desktop: `null`, never told. Anthropic documents
- *  no way for another app to find it, and its Windows package (MSIX) is nowhere a program
- *  could look; Connect opens the extension, as documented, and the system finds Claude. */
+ *  no way for another app to detect it, and the old folder check missed its Windows MSIX
+ *  package; Connect opens the extension, as documented, and the system hands it to Claude. */
 export function installed(a: Assistant, s: AiAssistants | null): boolean | null {
     if (isWeb(a)) return true;
     if (!s || a === 'claudeDesktop') return null;

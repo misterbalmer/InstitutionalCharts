@@ -166,7 +166,7 @@ describe('Connect AI', () => {
         expect(badge('claudeCode', assistants()).text).toBe('Not set up');
         expect(badge('claudeCode', assistants({ code: { listed: 'current' } })).text).toBe('Set up');
         // Claude Desktop is never called missing: nothing documented tells, so Connect decides.
-        expect(badge('claudeDesktop', assistants()).text).toBe('Not set up');
+        expect(badge('claudeDesktop', assistants({ desktop: { running: false } })).text).toBe('Not set up');
         expect(badge('claudeDesktop', assistants({ desktopState: 'current' })).text).toBe('Not set up'); // a config entry is not the extension
         calls.length = 0;
         const root = draw(view());

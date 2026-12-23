@@ -311,9 +311,9 @@ AI client ──stdio, MCP──▶ institutionalcharts-mcp / --mcp ──one JS
     untouched when it is not valid JSON or its `mcpServers` is not an object. Writes are
     atomic (temp file in the same folder, same permissions, rename); a symlinked file stays a
     link and its target is replaced; a copy of the file as it was is kept once
-    (`claude_desktop_config.json.bak-institutionalcharts`) before the first change. Nothing is
-    written when Claude Desktop is not installed (Linux: `/usr/bin/claude-desktop`; macOS:
-    `Claude.app`; Windows: `%LOCALAPPDATA%\AnthropicClaude`; or its config folder). Whether
+    (`claude_desktop_config.json.bak-institutionalcharts`) before the first change. Claude
+    Desktop's presence is not checked: Anthropic documents no way for another app to detect
+    it, and the old folder check missed its Windows MSIX package; Connect opens the `.mcpb`. Whether
     it is running is read from `/proc` on Linux (a `claude-desktop` program), `pgrep` on
     macOS and `tasklist` on Windows: running or unknown → "quit Claude Desktop completely and
     open it again"; not running → "open Claude Desktop". Because Claude Desktop keeps its own
