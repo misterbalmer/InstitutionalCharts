@@ -115,11 +115,13 @@ export function configured(a: Assistant, s: AiAssistants | null, status: AiStatu
     return live(a, status).kind === 'connected' || live(a, status).kind === 'seen';
 }
 
-/** Web chat apps need nothing installed. */
+/** Web chat apps need nothing installed. Claude Desktop: `null`, never told. Anthropic documents
+ *  no way for another app to find it, and its Windows package (MSIX) is nowhere a program
+ *  could look; Connect opens the extension, as documented, and the system finds Claude. */
 export function installed(a: Assistant, s: AiAssistants | null): boolean | null {
     if (isWeb(a)) return true;
-    if (!s) return null;
-    return a === 'claudeCode' ? s.claudeCode.installed : a === 'chatgpt' ? s.chatgpt.installed : s.claudeDesktop.installed;
+    if (!s || a === 'claudeDesktop') return null;
+    return a === 'claudeCode' ? s.claudeCode.installed : s.chatgpt.installed;
 }
 
 /** A card's badge: its setup, as read from the assistant's own configuration. */
@@ -127,7 +129,7 @@ export function badge(a: Assistant, s: AiAssistants | null, status: AiStatus | n
     if (isWeb(a)) return configured(a, s, status) ? { text: 'Address on', cls: 'cd-up' } : { text: 'Not set up', cls: 'cd-muted' };
     if (!s) return { text: 'Checking…', cls: 'cd-muted' };
     if (configured(a, s, status)) return { text: 'Set up', cls: 'cd-up' };
-    if (!installed(a, s)) return { text: 'Not installed', cls: 'cd-muted' };
+    if (installed(a, s) === false) return { text: 'Not installed', cls: 'cd-muted' };
     return { text: 'Not set up', cls: 'cd-muted' };
 }
 
@@ -139,7 +141,7 @@ export function consent(a: Assistant): string {
 /** Where to get an assistant that is not installed. */
 export const INSTALL_HINT: Record<Assistant, string> = {
     claudeCode: 'Claude Code isn’t installed — see code.claude.com.',
-    claudeDesktop: 'Claude Desktop isn’t installed — get it from claude.com/download.',
+    claudeDesktop: '',
     chatgpt: 'ChatGPT’s desktop app isn’t installed — see learn.chatgpt.com/codex/app.',
     gemini: '',
     grok: '',

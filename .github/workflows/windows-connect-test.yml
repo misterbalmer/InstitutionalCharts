@@ -88,7 +88,7 @@ jobs:
           'tasklist claude.exe:'; tasklist /FI "IMAGENAME eq claude.exe" /NH
           'claude_desktop_config.json anywhere in the profile:'
           Get-ChildItem $env:USERPROFILE -Recurse -Force -Filter claude_desktop_config.json -ErrorAction SilentlyContinue | ForEach-Object FullName
-          '.mcpb file association:'; cmd /c assoc .mcpb
+          '.mcpb file association:'; cmd /c assoc .mcpb; exit 0
 
       - name: Install InstitutionalCharts from its Store MSIX (test-signed copy)
         shell: powershell

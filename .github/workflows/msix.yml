@@ -9,8 +9,12 @@ on:
       tag:
         description: Release tag whose MSI to convert
         default: v0.5.12
+      build_run:
+        description: Or the run id of a "Build" run whose Windows MSI to convert (for testing a fix)
+        default: ''
 permissions:
   contents: read
+  actions: read
 jobs:
   msix:
     runs-on: windows-latest
@@ -26,7 +30,12 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force C:\msix | Out-Null
-          gh release download $env:TAG -R ${{ github.repository }} -p '*_x64_en-US.msi' -D C:\msix
+          if ('${{ inputs.build_run }}') {
+            gh run download '${{ inputs.build_run }}' -R ${{ github.repository }} -n institutionalcharts-windows-latest -D C:\msix\build
+            Copy-Item C:\msix\build\msi\*.msi C:\msix\
+          } else {
+            gh release download $env:TAG -R ${{ github.repository }} -p '*_x64_en-US.msi' -D C:\msix
+          }
           $msi = Get-ChildItem C:\msix\*.msi | Select-Object -First 1
           $v = ($env:TAG -replace '^v', '') + '.0'
           "MSI=$($msi.FullName)" >> $env:GITHUB_ENV

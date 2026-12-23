@@ -373,26 +373,6 @@ pub fn remove_at(path: &Path) -> Result<bool, String> {
     Ok(true)
 }
 
-/// Whether Claude Desktop appears to be installed: its program where its installers put it, or
-/// its configuration folder (it creates that folder on first launch).
-pub fn installed_with(
-    exists: impl Fn(&Path) -> bool,
-    config_dir: Option<&Path>,
-    home: Option<&Path>,
-    local_app_data: Option<&Path>,
-) -> bool {
-    let folder = config_dir.is_some_and(|d| exists(&d.join("Claude")));
-    let program = if cfg!(target_os = "macos") {
-        exists(Path::new("/Applications/Claude.app"))
-            || home.is_some_and(|h| exists(&h.join("Applications/Claude.app")))
-    } else if cfg!(windows) {
-        local_app_data.is_some_and(|d| exists(&d.join("AnthropicClaude")))
-    } else {
-        exists(Path::new("/usr/bin/claude-desktop"))
-    };
-    program || folder
-}
-
 /// Whether Claude Desktop is running: `Some` when that can be told. On Linux, a process whose
 /// program is `claude-desktop` (the official package installs `/usr/lib/claude-desktop/`,
 /// with `/usr/bin/claude-desktop`); elsewhere the system's process list, best effort.
@@ -443,16 +423,6 @@ pub fn running_in(proc_dir: &Path) -> bool {
                     || exe.components().any(|c| c.as_os_str() == "claude-desktop")
             })
         })
-}
-
-pub fn installed() -> bool {
-    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
-    installed_with(
-        |p| p.exists(),
-        dirs::config_dir().as_deref(),
-        dirs::home_dir().as_deref(),
-        local.as_deref(),
-    )
 }
 
 /// Replace the file at `link` atomically (a temp file in the same folder, with the same
@@ -680,38 +650,6 @@ mod tests {
             .file_type()
             .is_symlink());
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn installed_is_told_by_the_program_or_the_config_folder() {
-        let cfg = Path::new("/home/u/.config");
-        let none = |_: &Path| false;
-        assert!(!installed_with(
-            none,
-            Some(cfg),
-            Some(Path::new("/home/u")),
-            None
-        ));
-        assert!(installed_with(
-            |p: &Path| p == Path::new("/home/u/.config/Claude"),
-            Some(cfg),
-            None,
-            None
-        ));
-        #[cfg(all(unix, not(target_os = "macos")))]
-        assert!(installed_with(
-            |p: &Path| p == Path::new("/usr/bin/claude-desktop"),
-            None,
-            None,
-            None
-        ));
-        #[cfg(target_os = "macos")]
-        assert!(installed_with(
-            |p: &Path| p == Path::new("/Applications/Claude.app"),
-            None,
-            None,
-            None
-        ));
     }
 
     #[test]

@@ -82,7 +82,6 @@ describe('Connect AI', () => {
     const assistants = (over: { code?: Partial<AiAssistants['claudeCode']>; desktop?: Partial<AiAssistants['claudeDesktop']>; desktopState?: AiAssistants['claudeDesktop']['config']['state']; chatgpt?: Partial<AiAssistants['chatgpt']> } = {}): AiAssistants => ({
         claudeCode: { installed: true, claude: '/home/u/.local/bin/claude', listed: 'absent', command: 'claude mcp add --scope user institutionalcharts -- /usr/bin/institutionalcharts --mcp', ...over.code },
         claudeDesktop: {
-            installed: true,
             running: null,
             config: { path: '/home/u/.config/Claude/claude_desktop_config.json', state: over.desktopState ?? 'absent', problem: over.desktopState === 'invalid' ? 'it is not valid JSON' : null, snippet: '{"mcpServers":{}}' },
             ...over.desktop,
@@ -166,7 +165,8 @@ describe('Connect AI', () => {
         expect(badge('claudeCode', null).text).toBe('Checking…');
         expect(badge('claudeCode', assistants()).text).toBe('Not set up');
         expect(badge('claudeCode', assistants({ code: { listed: 'current' } })).text).toBe('Set up');
-        expect(badge('claudeDesktop', assistants({ desktop: { installed: false } })).text).toBe('Not installed');
+        // Claude Desktop is never called missing: nothing documented tells, so Connect decides.
+        expect(badge('claudeDesktop', assistants()).text).toBe('Not set up');
         expect(badge('claudeDesktop', assistants({ desktopState: 'current' })).text).toBe('Not set up'); // a config entry is not the extension
         calls.length = 0;
         const root = draw(view());
@@ -226,8 +226,8 @@ describe('Connect AI', () => {
         expect(code.textContent).toContain('Claude Code isn’t installed — see code.claude.com.');
         expect(code.textContent).toContain('claude mcp add --scope user institutionalcharts');
         expect(buttons(code).find((b) => b.textContent === 'Connect Claude Code')!.disabled).toBe(true);
-        const desk = draw(view({ page: 'claudeDesktop', assistants: assistants({ desktop: { installed: false } }) }));
-        expect(desk.textContent).toContain('Claude Desktop isn’t installed — get it from claude.com/download.');
+        const desk = draw(view({ page: 'claudeDesktop' }));
+        expect(desk.textContent).not.toContain('isn’t installed');
         // A failure shows the assistant's own output.
         const failed = draw(view({ page: 'claudeCode', results: { claudeCode: { ok: false, message: 'Adding InstitutionalCharts to Claude Code failed: claude mcp add …\nError: boom' } } }));
         expect(failed.querySelector('pre.cd-down')!.textContent).toContain('Error: boom');
@@ -238,18 +238,21 @@ describe('Connect AI', () => {
         const card = (a: string) => root.querySelector(`[data-assistant="${a}"]`)!;
         expect(card('claudeCode').textContent).toContain('Connect lets Claude Code read the open chart and draw on it.');
         expect(card('claudeDesktop').textContent).toContain('Connect lets Claude Desktop read the open chart and draw on it.');
-        const missing = draw(view({ assistants: assistants({ code: { installed: false, claude: null }, desktop: { installed: false } }) }));
-        for (const a of ['claudeCode', 'claudeDesktop'] as const) {
-            const c = missing.querySelector(`[data-assistant="${a}"]`)!;
-            expect(c.textContent).toContain(INSTALL_HINT[a]);
-            expect((c.querySelector('button') as HTMLButtonElement).disabled).toBe(true);
-        }
+        const missing = draw(view({ assistants: assistants({ code: { installed: false, claude: null } }) }));
+        const code = missing.querySelector('[data-assistant="claudeCode"]')!;
+        expect(code.textContent).toContain(INSTALL_HINT.claudeCode);
+        expect((code.querySelector('button') as HTMLButtonElement).disabled).toBe(true);
+        // Claude Desktop's Connect is always there: it opens the extension, the documented way
+        // (Claude Desktop for Windows is an MSIX package that nothing could find).
+        const desk = missing.querySelector('[data-assistant="claudeDesktop"]')!;
+        expect(desk.textContent).not.toContain('isn’t installed');
+        expect((desk.querySelector('button') as HTMLButtonElement).disabled).toBe(false);
         const unsupported = draw(view({ status: { ...base, supported: false } }));
         expect(unsupported.textContent).toContain('Not available on this operating system yet');
         expect(unsupported.querySelectorAll('.cd-ai-card button').length).toBe(0);
-        // The assistant page blocks Connect for a missing Claude Desktop too.
-        const page = draw(view({ page: 'claudeDesktop', assistants: assistants({ desktop: { installed: false } }) }));
-        expect(buttons(page).find((b) => b.textContent === 'Connect Claude Desktop')!.disabled).toBe(true);
+        // The assistant page never blocks Claude Desktop's Connect either.
+        const page = draw(view({ page: 'claudeDesktop' }));
+        expect(buttons(page).find((b) => b.textContent === 'Connect Claude Desktop')!.disabled).toBe(false);
     });
 
     it('Claude Desktop installs the extension from its own dialog: no restart, no configuration file', () => {

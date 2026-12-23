@@ -18,10 +18,12 @@ pub struct CodeStatus {
     pub command: String,
 }
 
+/// Claude Desktop carries no `installed`: Anthropic documents no way for another app to tell,
+/// and its Windows package (MSIX) leaves nothing where a program could look. Connect opens the
+/// extension, the documented way, and the system hands it to Claude Desktop.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DesktopStatus {
-    pub installed: bool,
     /// Whether it is running now (`None`: cannot be told here).
     pub running: Option<bool>,
     pub config: desktop::DesktopConfig,
@@ -75,7 +77,6 @@ pub fn status(command: &str, env: &Env) -> Assistants {
             command: claude_code::display(&claude_code::add_args(command, env.as_ref())),
         },
         claude_desktop: DesktopStatus {
-            installed: desktop::installed(),
             running: desktop::running(),
             config: desktop::status_at(desktop::config_path().as_deref(), &entry),
         },

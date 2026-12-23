@@ -232,7 +232,7 @@ export interface AiAssistants {
         command: string;
     };
     /** `running`: null where it cannot be told. */
-    claudeDesktop: { installed: boolean; running: boolean | null; config: AiDesktopConfig };
+    claudeDesktop: { running: boolean | null; config: AiDesktopConfig };
     /** The ChatGPT desktop app: its MCP configuration (`~/.codex/config.toml`) lists this
      *  executable (`current`) or another (`other`). `running`: null where it cannot be told. */
     chatgpt: { installed: boolean; running: boolean | null; listed: 'no' | 'current' | 'other' | 'invalid'; path: string | null };
