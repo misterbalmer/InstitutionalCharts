@@ -50,6 +50,11 @@ type Env = Option<(String, String)>;
 /// Claude Desktop's InstitutionalCharts extension, as the app ships it (a resource).
 pub const DESKTOP_EXTENSION: &str = "institutionalcharts.mcpb";
 
+/// Hand the extension to Claude Desktop where the system cannot (`None`: let the system open it).
+pub fn open_desktop_extension(bundle: &std::path::Path) -> Option<Result<(), String>> {
+    desktop::open_extension(bundle)
+}
+
 /// Take out the entry earlier versions wrote into Claude Desktop's configuration file (the
 /// extension replaces it). Whether there was one.
 pub fn remove_desktop_config_entry() -> bool {

@@ -296,7 +296,11 @@ AI client ──stdio, MCP──▶ institutionalcharts-mcp / --mcp ──one JS
     `src-tauri/resources/institutionalcharts.mcpb`, which ships as a Tauri resource.
     **Connect** opens it with the system's handler (opener plugin `open_path`); Claude
     Desktop registers the `.mcpb` type and shows its own Install dialog, and the user
-    clicks Install. No restart and no edit of Claude Desktop's files: the extension is
+    clicks Install. Claude Desktop's current Windows package (MSIX) registers no `.mcpb`
+    type, so there **Connect** starts its launch command, `claude-desktop.exe` (the app
+    execution alias in its manifest), with the bundle's path, which shows the same dialog.
+    Anthropic does not document that use; if it fails, the dialog gives the manual steps
+    (`ai/desktop.rs`, `open_extension`). No restart and no edit of Claude Desktop's files: the extension is
     Claude Desktop's own to keep, start and remove (Settings → Extensions). *Set up* in the
     dialog means Claude Desktop has connected (presence). Each build packs the server for
     its own platform (`institutionalcharts-mcp.exe` on Windows), and the build script
@@ -313,7 +317,8 @@ AI client ──stdio, MCP──▶ institutionalcharts-mcp / --mcp ──one JS
     link and its target is replaced; a copy of the file as it was is kept once
     (`claude_desktop_config.json.bak-institutionalcharts`) before the first change. Nothing is
     written when Claude Desktop is not installed (Linux: `/usr/bin/claude-desktop`; macOS:
-    `Claude.app`; Windows: `%LOCALAPPDATA%\AnthropicClaude`; or its config folder). Whether
+    `Claude.app`; Windows: the package's `claude-desktop.exe` alias or data folder, or the earlier
+    installer's `%LOCALAPPDATA%\AnthropicClaude`; or its config folder). Whether
     it is running is read from `/proc` on Linux (a `claude-desktop` program), `pgrep` on
     macOS and `tasklist` on Windows: running or unknown → "quit Claude Desktop completely and
     open it again"; not running → "open Claude Desktop". Because Claude Desktop keeps its own

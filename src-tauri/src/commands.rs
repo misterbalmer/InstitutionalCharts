@@ -727,10 +727,12 @@ async fn connect_claude_desktop(
                 .map_err(|e| e.to_string())
         })
         .map_err(CmdError::invalid)?;
-    if let Err(e) = app
-        .opener()
-        .open_path(bundle.display().to_string(), None::<&str>)
-    {
+    let opened = crate::ai::assistants::open_desktop_extension(&bundle).unwrap_or_else(|| {
+        app.opener()
+            .open_path(bundle.display().to_string(), None::<&str>)
+            .map_err(|e| e.to_string())
+    });
+    if let Err(e) = opened {
         // Nothing is left switched on that was off before.
         if !was_on {
             let store = state.store.clone();

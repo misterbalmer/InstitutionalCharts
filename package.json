@@ -1,6 +1,6 @@
 {
   "name": "institutionalcharts",
-  "version": "0.5.12",
+  "version": "0.5.13",
   "private": true,
   "description": "Open-source desktop charting for crypto markets (Binance, Bybit, OKX, Hyperliquid), built on Vela.",
   "license": "Apache-2.0",

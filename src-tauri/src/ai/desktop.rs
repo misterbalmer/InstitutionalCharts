@@ -411,7 +411,7 @@ pub fn running() -> Option<bool> {
     } else {
         return None;
     };
-    let out = std::process::Command::new(program)
+    let out = hidden(&mut std::process::Command::new(program))
         .args(args)
         .output()
         .ok()?;
@@ -446,13 +446,102 @@ pub fn running_in(proc_dir: &Path) -> bool {
 }
 
 pub fn installed() -> bool {
-    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    let local = local_app_data();
     installed_with(
         |p| p.exists(),
         dirs::config_dir().as_deref(),
         dirs::home_dir().as_deref(),
         local.as_deref(),
-    )
+    ) || (cfg!(windows) && windows_package(present, local.as_deref()) != WindowsPackage::Absent)
+}
+
+fn local_app_data() -> Option<PathBuf> {
+    std::env::var_os("LOCALAPPDATA").map(PathBuf::from)
+}
+
+/// Whether something is at `p`. Not `Path::exists`: that follows links, and Windows refuses to
+/// follow an app execution alias, so it would call every alias missing.
+fn present(p: &Path) -> bool {
+    std::fs::symlink_metadata(p).is_ok()
+}
+
+/// Keep a console program from opening a window of its own on Windows (a windowed app that
+/// starts one gets a black console window otherwise). Nothing to do elsewhere.
+pub(super) fn hidden(cmd: &mut std::process::Command) -> &mut std::process::Command {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
+}
+
+/// Claude Desktop's current Windows package (MSIX), as this user has it.
+#[derive(Debug, PartialEq, Eq)]
+pub enum WindowsPackage {
+    /// Installed, with its launch command (the app execution alias its manifest declares).
+    Command(PathBuf),
+    /// Installed, but the alias is switched off in Windows' settings.
+    NoCommand,
+    Absent,
+}
+
+/// Look for the package. It lives in `WindowsApps`, which programs cannot list, and leaves
+/// nothing where the earlier installer did; its alias and its data folder are per user.
+pub fn windows_package(
+    present: impl Fn(&Path) -> bool,
+    local_app_data: Option<&Path>,
+) -> WindowsPackage {
+    let Some(local) = local_app_data else {
+        return WindowsPackage::Absent;
+    };
+    let alias = local
+        .join("Microsoft")
+        .join("WindowsApps")
+        .join("claude-desktop.exe");
+    if present(&alias) {
+        WindowsPackage::Command(alias)
+    } else if present(&local.join("Packages").join("Claude_pzs8sxrjxfjjc")) {
+        WindowsPackage::NoCommand
+    } else {
+        WindowsPackage::Absent
+    }
+}
+
+/// Hand the extension to Claude Desktop's Windows package, which shows its Install dialog.
+/// The package registers no `.mcpb` file type, so the system cannot open the file with it;
+/// started with the file's path, Claude Desktop does what a double-click does on macOS.
+/// `None`: open the file with the system (other systems, the earlier Windows installer).
+pub fn open_extension(bundle: &Path) -> Option<Result<(), String>> {
+    if !cfg!(windows) {
+        return None;
+    }
+    match windows_package(present, local_app_data().as_deref()) {
+        WindowsPackage::Command(alias) => {
+            use std::process::{Command, Stdio};
+            // Not waited for: when Claude Desktop is closed, this process is Claude Desktop.
+            let started = Command::new(&alias)
+                .arg(plain_path(bundle))
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn();
+            Some(started.map(|_| ()).map_err(|e| e.to_string()))
+        }
+        WindowsPackage::NoCommand => Some(Err(
+            "Claude’s app execution alias is switched off in Windows’ settings".into(),
+        )),
+        WindowsPackage::Absent => None,
+    }
+}
+
+/// `C:\…` for `\\?\C:\…`: the long form reads as a network path to other programs.
+fn plain_path(p: &Path) -> PathBuf {
+    match p.to_str().and_then(|s| s.strip_prefix(r"\\?\")) {
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') => PathBuf::from(rest),
+        _ => p.to_path_buf(),
+    }
 }
 
 /// Replace the file at `link` atomically (a temp file in the same folder, with the same
@@ -712,6 +801,40 @@ mod tests {
             None,
             None
         ));
+    }
+
+    #[test]
+    fn the_windows_package_is_told_by_its_alias_then_its_data_folder() {
+        let local = Path::new("local");
+        let alias = local
+            .join("Microsoft")
+            .join("WindowsApps")
+            .join("claude-desktop.exe");
+        let data = local.join("Packages").join("Claude_pzs8sxrjxfjjc");
+        assert_eq!(
+            windows_package(|_| true, Some(local)),
+            WindowsPackage::Command(alias)
+        );
+        assert_eq!(
+            windows_package(|p| p == data, Some(local)),
+            WindowsPackage::NoCommand
+        );
+        assert_eq!(
+            windows_package(|_| false, Some(local)),
+            WindowsPackage::Absent
+        );
+        assert_eq!(windows_package(|_| true, None), WindowsPackage::Absent);
+    }
+
+    #[test]
+    fn long_drive_paths_are_made_plain() {
+        assert_eq!(
+            plain_path(Path::new(r"\\?\C:\Apps\x.mcpb")),
+            Path::new(r"C:\Apps\x.mcpb")
+        );
+        for same in [r"C:\Apps\x.mcpb", r"\\?\UNC\server\x.mcpb", "/opt/x.mcpb"] {
+            assert_eq!(plain_path(Path::new(same)), Path::new(same));
+        }
     }
 
     #[test]

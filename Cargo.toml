@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/market", "crates/store", "crates/alerts", "crates/mcp", "src-tauri"]
 
 [workspace.package]
-version = "0.5.12"
+version = "0.5.13"
 edition = "2021"
 license = "Apache-2.0"
 rust-version = "1.88"

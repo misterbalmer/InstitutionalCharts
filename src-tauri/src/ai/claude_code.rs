@@ -277,7 +277,7 @@ impl Runner for System {
         if let Some(path) = child_path(claude, std::env::var_os("PATH"), runs_on_node(&head[..n])) {
             cmd.env("PATH", path);
         }
-        let mut child = cmd
+        let mut child = super::desktop::hidden(&mut cmd)
             .spawn()
             .map_err(|e| format!("could not start {}: {e}", claude.display()))?;
         // Both pipes are drained while the command runs: a full pipe would stall it.
