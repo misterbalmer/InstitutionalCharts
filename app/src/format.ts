@@ -60,6 +60,16 @@ export function isValidPrice(rule: PriceRule, price: number): boolean {
     return Math.abs(roundPrice(rule, price) - price) <= stepAt(rule, price) * 1e-6;
 }
 
+const formats = new Map<string, Intl.NumberFormat>();
+
+/** Making a number format costs far more than using one, and indicators print hundreds of prices. */
+function digits(min: number, max: number): Intl.NumberFormat {
+    const key = `${min}/${max}`;
+    let f = formats.get(key);
+    if (!f) formats.set(key, (f = new Intl.NumberFormat('en-US', { minimumFractionDigits: min, maximumFractionDigits: max })));
+    return f;
+}
+
 /** `price` with exactly the digits the exchange quotes it with (trailing zeros kept), e.g.
  *  `47,634.80` on a 0.01 tick, `47,673` on Hyperliquid. `at` picks the digits of a
  *  difference (a 24h change reads with the digits of the price it changed). Before the
@@ -67,12 +77,9 @@ export function isValidPrice(rule: PriceRule, price: number): boolean {
 export function formatPrice(key: string, price: number, at: number = price): string {
     if (!Number.isFinite(price)) return '—';
     const rule = rules.get(key);
-    if (!rule) return price.toLocaleString('en-US', { maximumFractionDigits: price >= 1000 ? 2 : price >= 1 ? 4 : 8 });
+    if (!rule) return digits(0, price >= 1000 ? 2 : price >= 1 ? 4 : 8).format(price);
     const d = decimalsAt(rule, Math.abs(at));
-    return roundPrice(rule.kind === 'tick' ? rule : { kind: 'tick', tick: 10 ** -d }, price).toLocaleString('en-US', {
-        minimumFractionDigits: d,
-        maximumFractionDigits: d,
-    });
+    return digits(d, d).format(roundPrice(rule.kind === 'tick' ? rule : { kind: 'tick', tick: 10 ** -d }, price));
 }
 
 export function formatPct(p: number): string {

@@ -8,12 +8,14 @@ import type { WidgetContext } from '@vela/widget/contributions';
 import { registerRendererLayer, registerWidgetAction, registerSidePanel, registerIcon } from '@vela/plugin';
 import { api, events, type Alert, type AlertEvent, type AlertFired, type Condition, type StreamStatus } from './ipc';
 import { chartInstrument, splitKey, venueName } from './instrument';
+import { venueLabel } from './timeframes';
 import { decimalsAt, formatPrice, isValidPrice, priceRuleOf, roundPrice, stepAt } from './format';
 import { Select } from '@luxalgo/vela-ui/select';
 import { NumberInput } from '@luxalgo/vela-ui/number-input';
 import { Checkbox } from '@luxalgo/vela-ui/checkbox';
 import { Input } from '@luxalgo/vela-ui/input';
 import { el, clear, button, confirmAction } from './dom';
+import type { IndicatorAlerts } from './indicator-alerts';
 
 export const ALERTS_PANEL_ID = 'institutionalcharts.alerts';
 const LAYER_ID = 'institutionalcharts-alerts';
@@ -255,6 +257,11 @@ alertsModel.on(() => {
 // ── shell glue: toasts, the right-click row, the panel ─────────────
 
 let shell: WidgetContext | null = null;
+let indicatorAlerts: IndicatorAlerts | null = null;
+/** The indicators' notifications, listed in the panel's history. */
+export function setIndicatorAlerts(a: IndicatorAlerts): void {
+    indicatorAlerts = a;
+}
 /** Set by the panel/attachment mount: the toast host and the panel toggle. */
 export function setAlertsShell(ctx: WidgetContext): void {
     shell = ctx;
@@ -351,6 +358,10 @@ registerSidePanel({
                         'When the connection returns, the missed candles are re-read and crossings are reported then. ',
                         'When InstitutionalCharts starts again, it checks the candles of the time it was not running (up to 90 days) and reports crossings it finds as “late”.',
                     ]),
+                    el('p', {}, [
+                        'Indicators can notify you too: choose the events under “Notify me about” in the settings of an indicator that offers them. ',
+                        'They are checked while the indicator is shown on an open chart, also when the window is minimized or closed to the tray.',
+                    ]),
                 ]),
             );
         };
@@ -421,18 +432,27 @@ registerSidePanel({
                 el('div', { class: 'cd-row cd-actions' }, [
                     button('Clear history', () => {
                         void confirmAction(root, 'Clear the alert trigger history?', 'Clear').then((yes) => {
-                            if (yes) void alertsModel.clearHistory().catch(report);
+                            if (!yes) return;
+                            indicatorAlerts?.clear();
+                            void alertsModel.clearHistory().catch(report);
                         });
-                    }, { disabled: alertsModel.history.length === 0 }),
+                    }, { disabled: alertsModel.history.length === 0 && !indicatorAlerts?.history.length }),
                 ]),
             );
-            if (alertsModel.history.length === 0) {
+            const ofIndicators = (indicatorAlerts?.history ?? []).map((ev) => ({
+                at: ev.at,
+                row: el('div', { class: 'cd-event' }, [
+                    el('div', {}, [el('button', { class: 'cd-link', onclick: () => ctx.setSymbol(ev.symbol) }, [instrumentLabel(ev.symbol)]), `${ev.timeframe ? ` · ${venueLabel(ev.timeframe) ?? ev.timeframe}` : ''} · ${ev.title}`]),
+                    el('div', { class: 'cd-muted' }, [`${fmtTime(ev.late ? ev.time : ev.at)} · ${ev.indicator} · ${ev.message}`, ev.late ? ' · late: happened while InstitutionalCharts was not running' : '']),
+                ]),
+            }));
+            if (alertsModel.history.length + ofIndicators.length === 0) {
                 root.appendChild(el('p', { class: 'cd-empty' }, ['No alert has fired yet.']));
                 return;
             }
-            for (const ev of alertsModel.history) {
-                root.appendChild(
-                    el('div', { class: 'cd-event' }, [
+            const ofPrices = alertsModel.history.map((ev) => ({
+                at: ev.at,
+                row: el('div', { class: 'cd-event' }, [
                         el('div', {}, [
                             el('button', { class: 'cd-link', onclick: () => ctx.setSymbol(ev.instrument) }, [instrumentLabel(ev.instrument)]),
                             ` ${ev.direction === 'up' ? 'crossed above' : 'crossed below'} ${formatPrice(ev.instrument, ev.level)}`,
@@ -443,8 +463,8 @@ registerSidePanel({
                             ev.note ? ` · ${ev.note}` : '',
                         ]),
                     ]),
-                );
-            }
+            }));
+            for (const { row } of [...ofPrices, ...ofIndicators].sort((x, y) => y.at - x.at)) root.appendChild(row);
         };
 
         const editor = (seed: Partial<Alert> & { instrument: string }): HTMLElement => {
@@ -554,9 +574,15 @@ registerSidePanel({
             editing = { instrument: pendingCreate.instrument, price: pendingCreate.price };
             pendingCreate = null;
         }
-        const off = alertsModel.on(() => {
+        const refresh = (): void => {
             if (!editing) render();
-        });
+        };
+        const offPrices = alertsModel.on(refresh);
+        const offIndicators = indicatorAlerts?.on(refresh);
+        const off = (): void => {
+            offPrices();
+            offIndicators?.();
+        };
         render();
         let offMarket: (() => void) | null = null;
         return {

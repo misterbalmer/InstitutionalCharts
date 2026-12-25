@@ -296,6 +296,12 @@ body {
     padding-left: 18px;
 }
 
+/* An indicator paints the chart in a colour of its own: the legend stays legible on it. */
+.cd-painted .vela-statusline,
+.cd-painted [data-vela-pane='price'] > * {
+    background: var(--cd-legend) !important;
+}
+
 .cd-conn {
     position: fixed;
     left: 50%;

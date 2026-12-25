@@ -361,6 +361,18 @@ export async function runSelftest(
         await runWorkspaceTour({ ws, check, switchTo, sleep, log, shot, ...extras });
     }
 
+    for (const phase of ['studies1', 'studies2', 'studies3', 'hidden'] as const) {
+        if (!suites.has(phase) || !extras) continue;
+        const { runStudies } = await import('./selftest-studies');
+        await runStudies({ ws, check, switchTo, sleep, shot, prefs: extras.prefs, phase });
+    }
+
+    for (const phase of ['app1', 'app2'] as const) {
+        if (!suites.has(phase) || !extras) continue;
+        const { runAppWiring } = await import('./selftest-app');
+        await runAppWiring({ ws, check, switchTo, sleep, shot, prefs: extras.prefs, phase });
+    }
+
     // Restart persistence: run phase 1, keep the data directory, then run phase 2.
     if ((suites.has('persist1') || suites.has('persist2')) && extras) {
         const { runPersist } = await import('./selftest-persist');
@@ -378,7 +390,13 @@ export async function runSelftest(
         streams: stats.streams,
     }));
 
-    await check('no page errors during the run', async () => ({ ok: pageErrors.length === 0, count: pageErrors.length, errors: pageErrors.slice(0, 8) }));
+    // An exchange that fails, or a request dropped by leaving a chart, is not a fault of the page:
+    // listed apart. Each check itself requires that the chart and its indicators recovered.
+    const outage = (e: string): boolean => /data fetch failed|did not deliver all candles|request cancelled/.test(e);
+    // The daily-chart check of studies2 provokes this message and verifies it.
+    const provoked = (e: string): boolean => /Choose a timeframe below one day/.test(e);
+    const faults = pageErrors.filter((e) => !outage(e) && !provoked(e));
+    await check('no page errors during the run', async () => ({ ok: faults.length === 0, count: faults.length, errors: faults.slice(0, 8), outages: pageErrors.filter(outage).map((e) => e.slice(0, 200)).slice(0, 12) }));
 
     const memory = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize;
     const report = {

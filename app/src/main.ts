@@ -9,7 +9,8 @@ import { Prefs, workspaceStorage } from './prefs';
 import { DrawingBook } from './drawings';
 import { setVenues, chartInstrument, splitKey, venueName } from './instrument';
 import { setPriceRule } from './format';
-import { ALERTS_PANEL_ID, attachAlertLines, setAlertsShell, startAlerts } from './alerts-ui';
+import { ALERTS_PANEL_ID, attachAlertLines, chime, setAlertsShell, setIndicatorAlerts, startAlerts } from './alerts-ui';
+import { IndicatorAlerts } from './indicator-alerts';
 import { WATCHLIST_PANEL_ID, registerWatchlist } from './watchlist';
 import { WatchlistStore } from './watchlist-store';
 import { SymbolSearch } from './symbol-search';
@@ -26,9 +27,31 @@ import './ai-connect';
 // The InstitutionalKonsole link, just left of Connect AI.
 import './konsole-link';
 import './styles.css';
+import { registerDefaultEngine } from '@vela/plugin';
+import { LIGHT_THEME, resolveTheme } from '@vela/core/theme';
+import { LANGUAGE, StudyEngine, awaitedTimeframes, setStudyTheme, studyManifest } from './indicators/engine';
+import { attachNotes } from './indicators/notes';
+import './indicators/ai-channels';
+import './indicators/ai-supertrend-oscillator';
+import './indicators/breakout-detector';
+import './indicators/htf-candles';
+import './indicators/killzones';
+import './indicators/master-pattern';
+import './indicators/opening-range-breakout';
+import './indicators/opening-range-targets';
+import './indicators/previous-highs-lows';
+import './indicators/session-levels';
+import './indicators/supertrend-ai';
+import './indicators/trading-sessions';
+import './indicators/vwap-period-closes';
+import './indicators/zone-intelligence';
+
+registerDefaultEngine(LANGUAGE, () => new StudyEngine());
 
 /** The workspace document's name in the store (`workspace.<name>`). */
 const WORKSPACE_KEY = 'institutionalcharts';
+/** Vela keeps the chosen theme only while it runs. */
+const THEME_KEY = 'theme';
 
 async function main(): Promise<void> {
     let boot: BootPayload;
@@ -62,10 +85,17 @@ async function main(): Promise<void> {
     const watchlists = new WatchlistStore(prefs);
     let symbolSearch: SymbolSearch | null = null;
     registerWatchlist(prefs, watchlists, () => symbolSearch!);
-    registerIndicatorLibrary(prefs);
+    registerIndicatorLibrary(prefs, (title) => {
+        const row = ws.active.libraryRows().findIndex((r) => !r.native && r.name === title);
+        if (row >= 0) ws.active.addFromLibrary(row);
+    });
     registerAppPanel(prefs, boot);
 
+    if (boot.selftest) await import('./selftest-study');
+    const theme = prefs.get(THEME_KEY) ?? 'dark';
+    setStudyTheme(resolveTheme(theme));
     const ws = new VelaWorkspace('#app', {
+        theme,
         providers,
         persist: WORKSPACE_KEY,
         storage: workspaceStorage(prefs),
@@ -73,6 +103,7 @@ async function main(): Promise<void> {
         symbol: 'binance_spot:BTCUSDT',
         timeframe: '60',
         live: true,
+        indicators: studyManifest(),
         drawings: { clearOnSymbolChange: true },
         // The exchange's own digits on the chart. Vela floors a whole-number tick to two
         // decimals ("a price never renders as a bare integer"); Hyperliquid quotes BTC as
@@ -88,7 +119,15 @@ async function main(): Promise<void> {
         // The bell is Vela's script-alert inbox; InstitutionalCharts's price alerts have their own panel.
         topbar: { right: ['actions', 'panels', 'screenshot', 'fullscreen'] },
     });
+    const indicatorAlerts = new IndicatorAlerts(prefs, () => {
+        if (prefs.bool('settings.indicatorSound', true)) chime();
+    });
+    setIndicatorAlerts(indicatorAlerts);
     setAlertsShell(ws.context());
+    indicatorAlerts.catchUp(
+        ws.cells().map((c) => `${c.chart.market.symbol}|${c.chart.market.timeframe}`),
+        (text) => ws.toast(text, 'info', 8000),
+    );
 
     // Price rules for price formatting and alert levels, as each venue's instrument list arrives.
     for (const [id, p] of providerObjs) {
@@ -107,7 +146,13 @@ async function main(): Promise<void> {
         return k && tf ? [k.venue, k.symbol, tf] : null;
     };
     const cancelStale = (): void => {
-        const keep = ws.cells().map((c) => series(c.chart)).filter((s): s is [string, string, string] => s != null);
+        const keep = ws.cells().flatMap((c) => {
+            const own = series(c.chart);
+            if (!own) return [];
+            const { symbol = '', timeframe = '' } = c.chart.market;
+            const others = awaitedTimeframes(symbol, timeframe).flatMap((tf): [string, string, string][] => (venueLabel(tf) ? [[own[0], own[1], venueLabel(tf)!]] : []));
+            return [own, ...others];
+        });
         void api.cancelStale(keep).catch(() => {});
     };
 
@@ -119,6 +164,13 @@ async function main(): Promise<void> {
         const offs = [
             drawings.attach(chart),
             attachAlertLines(chart),
+            attachNotes(chart),
+            indicatorAlerts.attach(chart),
+            chart.on('theme:changed', (t) => {
+                setStudyTheme(t);
+                prefs.set(THEME_KEY, t === LIGHT_THEME ? 'light' : 'dark');
+                ws.context().stateChanged(); // the saved charts carry the theme's colours
+            }),
             chart.on('load:start', cancelStale),
             chart.on('history:page', (p) => {
                 if (!p.exhausted || !prefs.bool('settings.historyNotices', true)) return;

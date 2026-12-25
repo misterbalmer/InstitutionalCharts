@@ -6,9 +6,10 @@ import type { BarRange, HistoryPage, SymbolInfo } from '@vela/core/ports/MarketD
 import type { OHLCV } from '@vela/core/model/ohlcv';
 import type { Unsubscribe } from '@vela/core/util/types';
 import { DataUnavailableError } from '@vela/core/data-unavailable';
-import { api, type Instrument, type StreamStatus, type VenueInfo } from './ipc';
+import { api, BackendError, type Instrument, type StreamStatus, type VenueInfo } from './ipc';
 import { chartForm, venueLabel } from './timeframes';
 import { stepAt, type PriceRule } from './format';
+import { reportFetchFailure } from './indicators/engine';
 
 export interface StreamStatusEvent {
     venue: string;
@@ -122,6 +123,9 @@ export class VenueProvider implements DataProvider {
             ...(range.from != null ? { from: range.from } : {}),
             ...(range.to != null ? { to: range.to } : {}),
             ...(range.limit != null ? { limit: range.limit } : {}),
+        }).catch((e: unknown) => {
+            reportFetchFailure(`${this.venue.id}:${ticker}`, e instanceof BackendError && e.message === 'request cancelled');
+            throw e;
         });
         tap?.(`${this.venue.id}:${ticker}:${label}`, 'bars', h.bars);
         return h.bars;

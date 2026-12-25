@@ -89,6 +89,7 @@ export function registerAppPanel(prefs: Prefs, boot: BootPayload): void {
                 root.append(
                     el('h3', {}, ['Settings']),
                     check('settings.closeToTray', 'Keep running in the tray when the window is closed', true, 'Alerts keep working while the window is closed. Quit from the tray menu.'),
+                    check('settings.indicatorSound', 'Play a sound when an indicator notifies me', true, ''),
                     check('settings.historyNotices', 'Tell me when the start of an instrument’s history is reached', true, ''),
                     el('h3', {}, ['AI assistants']),
                     ai.el,

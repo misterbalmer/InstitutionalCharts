@@ -149,6 +149,24 @@ export const INDICATORS: Record<string, IndicatorMeta> = {
     compare: M('statistics', 'price', 'Overlays another symbol on the chart, in percent, to compare performance (for example the same asset on another exchange).', ['compare', 'overlay', 'relative performance', 'spread', 'other exchange'], undefined),
 };
 
+/** The app's own indicators, by study id. */
+const STUDIES: Record<string, IndicatorMeta> = {
+    'ai-channels': M('trend', 'price', 'Groups the latest closes into price clusters and draws the highest and lowest cluster as a channel, or as a trailing stop.', ['clustering', 'k-means', 'adaptive', 'trailing stop', 'channel', 'machine learning'], undefined, ['volatility']),
+    'ai-supertrend-oscillator': M('momentum', 'own', 'The distance of price to many SuperTrends, grouped in three: a bullish, a bearish and a consensus reading. Points mark where all of them agree.', ['supertrend', 'clustering', 'k-means', 'oscillator', 'consensus', 'machine learning'], undefined, ['trend']),
+    'supertrend-ai': M('trend', 'price', 'A SuperTrend that chooses its own factor: a range of factors is grouped by recent performance and the chosen group is followed. Signals carry a strength from 0 to 10.', ['supertrend', 'clustering', 'k-means', 'adaptive', 'trailing stop', 'stop loss', 'machine learning'], undefined, ['volatility']),
+    'breakout-detector': M('levels', 'price', 'Closes beyond the previous day’s (or another period’s) high or low, followed as a trade with target and stop. A dashboard counts wins, losses and false breakouts.', ['breakout', 'false breakout', 'previous high', 'previous low', 'higher timeframe', 'htf', 'mtf', 'take profit', 'stop loss', 'win rate'], undefined),
+    'htf-candles': M('levels', 'price', 'The latest candles of a higher timeframe beside the chart, joined to the candles that made their high and low, with the share of rising and falling candles inside.', ['higher timeframe', 'htf', 'mtf', 'multi timeframe', 'projection', 'candles', 'sentiment'], undefined),
+    'previous-highs-lows': M('levels', 'price', 'Highs and lows of the previous hours, days, weeks, months or years as levels, with a zone around the outermost ones.', ['previous day high', 'previous day low', 'previous week', 'pdh', 'pdl', 'pwh', 'pwl', 'support', 'resistance'], undefined),
+    'vwap-period-closes': M('volume', 'price', 'Where the volume-weighted average price stood when each day, week, month, quarter or year ended, with the path that led there.', ['vwap', 'anchored vwap', 'previous vwap', 'fair value', 'support', 'resistance'], 'VWAP', ['levels']),
+    'master-pattern': M('levels', 'price', 'Contractions between a lower high and a higher low, the breakout from them and the return through them, with untouched swing highs and lows as liquidity levels.', ['contraction', 'expansion', 'consolidation', 'liquidity', 'breakout', 'swing high', 'swing low'], undefined, ['volatility']),
+    'trading-sessions': M('levels', 'price', 'Up to four trading sessions with their range, trend line, mean, VWAP and high/low, and a dashboard with trend, volume and deviation.', ['sessions', 'new york', 'london', 'tokyo', 'sydney', 'range', 'vwap', 'dashboard'], undefined, ['volume']),
+    killzones: M('levels', 'price', 'The New York, London open, London close and Asian windows as shaded zones, with retracement levels of their range.', ['kill zone', 'ict', 'sessions', 'london', 'new york', 'asian range', 'fibonacci', 'retracement'], undefined),
+    'opening-range-targets': M('levels', 'price', 'The range of the first part of the day (or of your own hours), targets at steps beyond it, breakout signals, and an average that restarts each day.', ['orb', 'opening range', 'targets', 'breakout', 'daily bias', 'moving average'], undefined, ['trend']),
+    'session-levels': M('levels', 'price', 'How far price usually travels from a session’s open: three levels on each side from past sessions, with how often each was reached.', ['session', 'percentile', 'prediction', 'hit rate', 'open', 'range'], undefined, ['statistics']),
+    'opening-range-breakout': M('levels', 'price', 'Opening range with extension targets and their hit rates, first breakouts with high or low volume, a trailing stop and the range’s volume profile.', ['orb', 'opening range', 'breakout', 'hit rate', 'trailing stop', 'stop loss', 'volume profile', 'fibonacci'], 'ORB', ['volume']),
+    'zone-intelligence': M('levels', 'price', 'Supply and demand zones: the candle before a run that left a price gap marks a zone, until a candle closes through it.', ['supply', 'demand', 'zones', 'order block', 'imbalance', 'support', 'resistance'], 'ZIS'),
+};
+
 export function metaOf(type: string): IndicatorMeta {
-    return INDICATORS[type] ?? { family: 'more', pane: 'own', about: '', tags: [] };
+    return INDICATORS[type] ?? STUDIES[type] ?? { family: 'more', pane: 'own', about: '', tags: [] };
 }

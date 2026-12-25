@@ -7,8 +7,10 @@ import { Dialog } from '@luxalgo/vela-ui/dialog';
 import { registerWidgetAction } from '@vela/plugin';
 import type { WidgetContext } from '@vela/widget/contributions';
 import type { Vela } from '@vela/Vela';
+import type { IndicatorHandle } from '@vela/core/IndicatorHandle';
 import type { NativeIndicatorInfo } from '@vela/core/native-indicators/NativeIndicator';
 import type { Prefs } from './prefs';
+import { LANGUAGE, studyManifest } from './indicators/engine';
 import { FAMILIES, metaOf, type FamilyId, type IndicatorMeta } from './indicator-catalog';
 import { el, clear } from './dom';
 
@@ -25,7 +27,8 @@ interface Entry {
 
 const PANE_LABEL = { price: 'On price', own: 'Own pane' } as const;
 
-export function registerIndicatorLibrary(prefs: Prefs): void {
+/** `addStudy` puts one of the app's own indicators on the active chart, through the shell. */
+export function registerIndicatorLibrary(prefs: Prefs, addStudy: (title: string) => void): void {
     let lib: IndicatorLibrary | null = null;
     registerWidgetAction({
         id: 'indicators',
@@ -37,7 +40,7 @@ export function registerIndicatorLibrary(prefs: Prefs): void {
         run: (ctx) => {
             // `ctx.host` is the widget's themed root: a dialog mounted elsewhere sits outside
             // the theme's variables (see WidgetContext.host).
-            lib ??= new IndicatorLibrary(prefs, ctx.host);
+            lib ??= new IndicatorLibrary(prefs, ctx.host, addStudy);
             lib.open(ctx);
         },
     });
@@ -62,6 +65,7 @@ export class IndicatorLibrary {
     constructor(
         private readonly prefs: Prefs,
         host: HTMLElement,
+        private readonly addStudy: (title: string) => void,
     ) {
         this.favorites = prefs.json<string[]>(FAV_KEY, []).filter((x) => typeof x === 'string');
         this.recent = prefs.json<string[]>(RECENT_KEY, []).filter((x) => typeof x === 'string');
@@ -109,10 +113,16 @@ export class IndicatorLibrary {
     private async reload(): Promise<void> {
         const chart = this.chart;
         if (!chart) return;
-        const infos = await chart.availableNativeIndicators();
-        this.entries = infos.map((info) => ({ info, meta: metaOf(info.type) })).sort((a, b) => a.info.title.localeCompare(b.info.title));
+        const natives = await chart.availableNativeIndicators();
+        const studies = studyManifest().map((s): NativeIndicatorInfo => ({ type: s.script, title: s.name, supported: true, present: this.onChart(s.script).length > 0, multiInstance: true }));
+        this.entries = [...natives, ...studies].map((info) => ({ info, meta: metaOf(info.type) })).sort((a, b) => a.info.title.localeCompare(b.info.title));
         this.renderNav();
         this.renderList();
+    }
+
+    /** The instances of a built-in indicator, Vela's or the app's own, on the chart. */
+    private onChart(type: string): IndicatorHandle[] {
+        return (this.chart?.indicators() ?? []).filter((h) => h.nativeType === type || (h.language === LANGUAGE && h.source === type));
     }
 
     // ── navigation ──
@@ -265,7 +275,7 @@ export class IndicatorLibrary {
             return;
         }
         const chart = this.chart;
-        const handles = chart ? chart.indicators().filter((h) => h.nativeType === e.info.type) : [];
+        const handles = this.onChart(e.info.type);
         const fav = this.favorites.includes(e.info.type);
         const fams = [e.meta.family, ...(e.meta.also ?? [])].map((f) => FAMILIES.find((x) => x.id === f)!.name);
         const canAdd = e.info.supported && (!e.info.present || e.info.multiInstance);
@@ -325,7 +335,7 @@ export class IndicatorLibrary {
             if (r) this.toggleFav(r.info.type);
         } else if (e.key === 'Delete' && !this.input.value) {
             const r = this.rows[this.sel];
-            const h = r && this.chart?.indicators().filter((x) => x.nativeType === r.info.type).pop();
+            const h = r && this.onChart(r.info.type).pop();
             if (h) {
                 e.preventDefault();
                 h.remove();
@@ -343,7 +353,8 @@ export class IndicatorLibrary {
             this.ctx?.toast(`${e.info.title} is already on the chart`, 'info');
             return;
         }
-        chart.addNativeIndicator(e.info.type);
+        if (studyManifest().some((s) => s.script === e.info.type)) this.addStudy(e.info.title);
+        else chart.addNativeIndicator(e.info.type);
         this.recent = [e.info.type, ...this.recent.filter((t) => t !== e.info.type)].slice(0, RECENT_MAX);
         this.prefs.setJson(RECENT_KEY, this.recent);
         if (keepOpen) this.ctx?.toast(`Added ${e.info.title}`, 'success');
